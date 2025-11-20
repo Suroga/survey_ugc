@@ -1,0 +1,48 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: ./docker/Dockerfile
+      args:
+        SERVICE_WORKDIR: ${SERVICE_WORKDIR}
+    container_name: backend
+    image: backend-image
+    platform: ${PLATFORM}
+    command: gunicorn -c gunicorn.conf.py surveys.wsgi:application
+    logging: &default-logging
+      driver: "json-file"
+      options:
+        max-size: "255m"
+        max-file: "5"
+    ports:
+      - 8000:8000
+    env_file:
+      - .env
+    depends_on:
+      survey-postgres:
+        condition: service_started
+    volumes:
+      - ./:${SERVICE_WORKDIR}
+    networks:
+      - survey_default
+
+  survey-postgres:
+    container_name: survey-postgres
+    image: postgres:13.0-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    logging: *default-logging
+    env_file:
+      - .env
+    ports:
+      - 5432:5432
+    networks:
+      - survey_default
+
+
+volumes:
+  postgres_data:
+
+networks:
+  survey_default:
+    name: survey_default
